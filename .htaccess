@@ -1,0 +1,6 @@
+# Do not expose private configuration, SQL schema, or deployment files.
+Options -Indexes
+
+<FilesMatch "(^\.env|^config.*\.php$|\.sql$|^Dockerfile$|^docker-compose\.yml$|^README\.md$)">
+    Require all denied
+</FilesMatch>
