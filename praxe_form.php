@@ -51,10 +51,21 @@ if (date_is_valid((string) $practice['datum_od']) && date_is_valid((string) $pra
     $day = new DateTimeImmutable($practice['datum_od']);
     $end = new DateTimeImmutable($practice['datum_do']);
     while ($day <= $end) {
-        if ((int) $day->format('N') <= 5) $allDays[$day->format('Y-m-d')] = $times[$day->format('Y-m-d')] ?? ['od' => '', 'do' => '', 'poznamka' => ''];
+        $dateValue = $day->format('Y-m-d');
+        if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
+            $allDays[$dateValue] = $times[$dateValue] ?? ['od' => '', 'do' => '', 'poznamka' => ''];
+        }
         $day = $day->modify('+1 day');
     }
 }
+// When dates are incomplete/invalid, keep any posted time rows visible so fixing
+// the date does not discard values the user already entered.
+foreach ($times as $date => $time) {
+    if (date_is_valid((string) $date) && !isset($allDays[$date])) {
+        $allDays[$date] = $time;
+    }
+}
+ksort($allDays);
 $pageTitle = $isEdit ? 'Upravit praxi' : 'Přidat praxi';
 require __DIR__ . '/header.php';
 ?>
@@ -68,8 +79,8 @@ require __DIR__ . '/header.php';
                 <label class="wide-field">Firma / organizace<input type="text" name="firma" maxlength="190" required value="<?= h($practice['firma']) ?>" placeholder="Název firmy"></label>
                 <label>Školní rok<input type="text" name="skolni_rok" pattern="\d{4}/\d{4}" required value="<?= h($practice['skolni_rok']) ?>" placeholder="2026/2027"></label>
                 <label>Třída<input type="text" name="trida" maxlength="20" required value="<?= h($practice['trida']) ?>" placeholder="Např. 4.A"></label>
-                <label>Praxe od<input type="date" name="datum_od" id="datum_od" required value="<?= h($practice['datum_od']) ?>"></label>
-                <label>Praxe do<input type="date" name="datum_do" id="datum_do" required value="<?= h($practice['datum_do']) ?>"></label>
+                <label>Praxe od<input type="text" name="datum_od" id="datum_od" inputmode="numeric" autocomplete="off" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_od'])) ?>"></label>
+                <label>Praxe do<input type="text" name="datum_do" id="datum_do" inputmode="numeric" autocomplete="off" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_do'])) ?>"></label>
                 <label class="wide-field">Poznámka<textarea name="poznamka" rows="3" placeholder="Nepovinná poznámka k praxi…"><?= h($practice['poznamka']) ?></textarea></label>
             </div>
         </fieldset>
@@ -111,7 +122,7 @@ require __DIR__ . '/header.php';
         </fieldset>
 
         <fieldset class="form-section"><legend>04 · Pracovní doba <span class="required-note">povinné · min. 6 hodin denně</span></legend>
-            <p class="muted small-text">Po zadání období se automaticky vytvoří řádky pro pracovní dny. Víkendy se nezapočítávají.</p>
+            <p class="muted small-text">Po zadání období se automaticky vytvoří řádky pro pracovní dny. Víkendy a státní svátky s pevným datem se nezapočítávají.</p>
             <div class="global-time"><label>Od<input type="time" id="global-from"></label><label>Do<input type="time" id="global-to"></label><button class="button button-outline" type="button" id="apply-times">Použít pro všechny dny</button></div>
             <div id="time-rows" class="time-list">
                 <?php foreach ($allDays as $date => $time): ?>
@@ -170,18 +181,33 @@ require __DIR__ . '/header.php';
     ], 'Odebrat kontakt', 10));
 
     function parseDate(value) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-        const [year, month, day] = value.split('-').map(Number);
-        return new Date(Date.UTC(year, month - 1, day));
+        const match = value.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+        let year, month, day;
+        if (match) {
+            day = Number(match[1]);
+            month = Number(match[2]);
+            year = Number(match[3]);
+        } else if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            [year, month, day] = value.split('-').map(Number);
+        } else {
+            return null;
+        }
+        const parsed = new Date(Date.UTC(year, month - 1, day));
+        if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return null;
+        return parsed;
+    }
+    function isFixedCzechHoliday(date) {
+        const monthDay = isoDate(date).slice(5);
+        return new Set(['01-01','05-01','05-08','07-05','07-06','09-28','10-28','11-17','12-24','12-25','12-26']).has(monthDay);
     }
     function isoDate(date) { return date.toISOString().slice(0, 10); }
     function generateTimeRows() {
         const start = parseDate(fromDate.value);
         const end = parseDate(toDate.value);
         if (!start || !end) return;
-        if (start > end) { alert('Datum začátku nesmí být po datu konce.'); toDate.value = ''; return; }
+        if (start > end) return;
         const length = Math.round((end - start) / 86400000) + 1;
-        if (length > 14) { alert('Praxe může trvat maximálně 14 kalendářních dní.'); toDate.value = ''; return; }
+        if (length > 14) return;
         const previous = {};
         timeRows.querySelectorAll('.time-row').forEach(row => {
             const date = row.querySelector('input[type="hidden"]')?.value;
@@ -195,7 +221,7 @@ require __DIR__ . '/header.php';
         let count = 0;
         for (let date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
             const weekday = date.getUTCDay();
-            if (weekday === 0 || weekday === 6) continue;
+            if (weekday === 0 || weekday === 6 || isFixedCzechHoliday(date)) continue;
             count++;
             const value = isoDate(date);
             const row = document.createElement('div');
