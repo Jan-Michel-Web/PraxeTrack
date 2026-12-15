@@ -220,7 +220,7 @@ function practice_children(mysqli $db, int $practiceId): array
     return $data;
 }
 
-function validate_practice_input(array $input, bool $allowExistingLongRange = false): array
+function validate_practice_input(array $input): array
 {
     $errors = [];
     $rawStartDate = trim((string) ($input['datum_od'] ?? ''));
@@ -241,7 +241,7 @@ function validate_practice_input(array $input, bool $allowExistingLongRange = fa
     if ($practice['trida'] === '') {
         $errors[] = 'Vyplňte třídu.';
     } elseif (!preg_match('/^[0-9. ]+[\\p{L}]?$/u', $practice['trida'])) {
-        $errors[] = 'Třída může obsahovat číslice, tečku, mezery a případně jedno koncové písmeno (např. 3.A).'
+        $errors[] = 'Třída může obsahovat číslice, tečku, mezery a případně jedno koncové písmeno (např. 3.A).';
     }
     if ($normalizedStartDate === null || $normalizedEndDate === null) {
         $errors[] = 'Zadejte platná data ve formátu DD.MM.RRRR.';
@@ -251,8 +251,8 @@ function validate_practice_input(array $input, bool $allowExistingLongRange = fa
         $start = new DateTimeImmutable($practice['datum_od']);
         $end = new DateTimeImmutable($practice['datum_do']);
         $days = (int) $start->diff($end)->days + 1;
-        if ($days > 14 && !$allowExistingLongRange) {
-            $errors[] = 'Nová praxe může trvat maximálně 14 kalendářních dní. U již existující praxe lze zachovat její původní období.';
+        if ($days > 14) {
+            $errors[] = 'Praxe může trvat maximálně 14 kalendářních dní.';
         }
     }
 
@@ -323,7 +323,7 @@ function validate_practice_input(array $input, bool $allowExistingLongRange = fa
         $day = new DateTimeImmutable($practice['datum_od']);
         $end = new DateTimeImmutable($practice['datum_do']);
         $rangeLength = (int) $day->diff($end)->days + 1;
-        if (($rangeLength <= 14 || $allowExistingLongRange) && $rangeLength <= 366) {
+        if ($rangeLength <= 14) {
             while ($day <= $end) {
                 $dateValue = $day->format('Y-m-d');
                 if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
@@ -337,7 +337,7 @@ function validate_practice_input(array $input, bool $allowExistingLongRange = fa
         && date_is_valid($practice['datum_od'])
         && date_is_valid($practice['datum_do'])
         && $practice['datum_od'] <= $practice['datum_do']
-        && ((int) (new DateTimeImmutable($practice['datum_od']))->diff(new DateTimeImmutable($practice['datum_do']))->days + 1 <= 14 || $allowExistingLongRange)
+        && ((int) (new DateTimeImmutable($practice['datum_od']))->diff(new DateTimeImmutable($practice['datum_do']))->days + 1 <= 14)
     ) {
         $errors[] = 'Termín praxe musí obsahovat alespoň jeden pracovní den.';
     }
