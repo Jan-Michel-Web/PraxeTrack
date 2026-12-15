@@ -86,6 +86,7 @@ require __DIR__ . '/header.php';
 ?>
 <section class="content-card form-page">
     <div class="section-heading"><div><p class="eyebrow">EVIDENCE PRAXE</p><h1><?= $isEdit ? 'Upravit záznam' : 'Nová odborná praxe' ?></h1><p class="muted">Vyplňte základní informace a doplňte lokace, kontakty a pracovní dobu.</p></div><a class="button button-ghost" href="dashboard.php">← Zpět</a></div>
+    <div id="date-status" class="alert alert-error" role="alert" aria-live="assertive" hidden></div>
     <?php if ($errors): ?><div class="alert alert-error"><strong>Zkontrolujte prosím následující údaje:</strong><ul><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
     <form method="post" id="practice-form" class="form-stack">
         <?= csrf_field() ?>
@@ -96,7 +97,6 @@ require __DIR__ . '/header.php';
                 <label>Třída<input type="text" name="trida" maxlength="20" required value="<?= h($practice['trida']) ?>" placeholder="Např. 4.A"></label>
                 <label>Praxe od<input type="text" name="datum_od" id="datum_od" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_od'])) ?>"></label>
                 <label>Praxe do<input type="text" name="datum_do" id="datum_do" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_do'])) ?>"></label>
-                <div id="date-status" class="date-status" hidden aria-live="polite"></div>
                 <label class="wide-field">Poznámka<textarea name="poznamka" rows="3" placeholder="Nepovinná poznámka k praxi…"><?= h($practice['poznamka']) ?></textarea></label>
             </div>
         </fieldset>
