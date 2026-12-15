@@ -319,12 +319,15 @@ function validate_practice_input(array $input): array
     if (date_is_valid($practice['datum_od']) && date_is_valid($practice['datum_do']) && $practice['datum_od'] <= $practice['datum_do']) {
         $day = new DateTimeImmutable($practice['datum_od']);
         $end = new DateTimeImmutable($practice['datum_do']);
-        while ($day <= $end) {
-            $dateValue = $day->format('Y-m-d');
-            if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
-                $expectedWeekdays[] = $dateValue;
+        $rangeLength = (int) $day->diff($end)->days + 1;
+        if ($rangeLength <= 14) {
+            while ($day <= $end) {
+                $dateValue = $day->format('Y-m-d');
+                if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
+                    $expectedWeekdays[] = $dateValue;
+                }
+                $day = $day->modify('+1 day');
             }
-            $day = $day->modify('+1 day');
         }
     }
     if (count($expectedWeekdays) === 0 && date_is_valid($practice['datum_od']) && date_is_valid($practice['datum_do']) && $practice['datum_od'] <= $practice['datum_do']) {
@@ -371,7 +374,7 @@ function save_practice(mysqli $db, int $userId, array $practice, array $location
             $practiceId = $db->insert_id;
             $stmt->close();
         } else {
-            $stmt = $db->prepare('UPDATE praxe SET skolni_rok = ?, trida = ?, firma = ?, datum_od = ?, datum_do = ?, poznamka = ? WHERE id_praxe = ? AND id_uzivatel_zak = ?');
+            $stmt = $db->prepare('UPDATE praxe SET skolni_rok = ?, trida = ?, firma = ?, datum_od = ?, datum_do = ?, poznamka = ?, naposledy_upraven = CURRENT_TIMESTAMP WHERE id_praxe = ? AND id_uzivatel_zak = ?');
             $stmt->bind_param('ssssssii', $practice['skolni_rok'], $practice['trida'], $practice['firma'], $practice['datum_od'], $practice['datum_do'], $practice['poznamka'], $practiceId, $userId);
             $stmt->execute();
             $stmt->close();
