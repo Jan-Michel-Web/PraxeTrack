@@ -27,10 +27,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = implode(' ', $passwordErrors);
             } else {
                 $hash = password_hash($new, PASSWORD_DEFAULT);
-            $stmt = $spoj->prepare('UPDATE uzivatele SET heslo_hash = ? WHERE id_uzivatel = ?');
-            $stmt->bind_param('si', $hash, $user['id']);
-            $stmt->execute();
-            $stmt->close();
+                $stmt = $spoj->prepare('UPDATE uzivatele SET heslo_hash = ? WHERE id_uzivatel = ?');
+                $stmt->bind_param('si', $hash, $user['id']);
+                $stmt->execute();
+                $stmt->close();
                 flash('success', 'Heslo bylo úspěšně změněno.');
                 redirect('dashboard.php');
             }
