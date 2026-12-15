@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// Keep PHP date formatting and generated timestamps in the Prague time zone.
+date_default_timezone_set('Europe/Prague');
+
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $configPath = __DIR__ . '/config.local.php';
@@ -18,6 +21,13 @@ if ($pass === false) {
 try {
     $spoj = new mysqli($host, $user, $pass, $name, $port);
     $spoj->set_charset('utf8mb4');
+
+    // MySQL TIMESTAMP values are converted using the connection time zone.
+    // Use Prague's current UTC offset (+01:00 in winter, +02:00 in summer).
+    // Computing the offset on each request keeps daylight-saving changes correct
+    // without depending on MySQL's installed named-time-zone tables.
+    $pragueOffset = (new DateTimeImmutable('now', new DateTimeZone('Europe/Prague')))->format('P');
+    $spoj->query("SET time_zone = '" . $pragueOffset . "'");
 } catch (mysqli_sql_exception $exception) {
     error_log('Database connection failed: ' . $exception->getMessage());
     http_response_code(503);
