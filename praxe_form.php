@@ -61,11 +61,14 @@ if (date_is_valid((string) $practice['datum_od']) && date_is_valid((string) $pra
         }
     }
 }
-// When dates are incomplete/invalid, keep any posted time rows visible so fixing
-// the date does not discard values the user already entered.
-foreach ($times as $date => $time) {
-    if (date_is_valid((string) $date) && !isset($allDays[$date])) {
-        $allDays[$date] = $time;
+// When dates are incomplete/invalid, keep posted time rows visible so fixing
+// the date does not discard values the user already entered. Do not restore legacy
+// saved rows for weekends/holidays when simply opening an existing record.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    foreach ($times as $date => $time) {
+        if (date_is_valid((string) $date) && !isset($allDays[$date])) {
+            $allDays[$date] = $time;
+        }
     }
 }
 ksort($allDays);
