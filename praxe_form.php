@@ -50,12 +50,15 @@ $allDays = [];
 if (date_is_valid((string) $practice['datum_od']) && date_is_valid((string) $practice['datum_do']) && $practice['datum_od'] <= $practice['datum_do']) {
     $day = new DateTimeImmutable($practice['datum_od']);
     $end = new DateTimeImmutable($practice['datum_do']);
-    while ($day <= $end) {
-        $dateValue = $day->format('Y-m-d');
-        if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
-            $allDays[$dateValue] = $times[$dateValue] ?? ['od' => '', 'do' => '', 'poznamka' => ''];
+    $rangeLength = (int) $day->diff($end)->days + 1;
+    if ($rangeLength <= 14) {
+        while ($day <= $end) {
+            $dateValue = $day->format('Y-m-d');
+            if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
+                $allDays[$dateValue] = $times[$dateValue] ?? ['od' => '', 'do' => '', 'poznamka' => ''];
+            }
+            $day = $day->modify('+1 day');
         }
-        $day = $day->modify('+1 day');
     }
 }
 // When dates are incomplete/invalid, keep any posted time rows visible so fixing
