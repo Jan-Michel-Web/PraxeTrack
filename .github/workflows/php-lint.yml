@@ -1,4 +1,4 @@
-name: PHP syntax check
+name: PHP and JavaScript syntax checks
 
 on:
   push:
@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  php-lint:
-    name: PHP syntax
+  syntax-checks:
+    name: Syntax checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -24,3 +24,8 @@ jobs:
 
       - name: Check PHP syntax
         run: find . -path './.git' -prune -o -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check inline JavaScript syntax
+        run: |
+          sed -n '/^<script>$/,/^<\/script>$/p' praxe_form.php | sed '1d;$d' > /tmp/praxetrack-form.js
+          node --check /tmp/praxetrack-form.js
