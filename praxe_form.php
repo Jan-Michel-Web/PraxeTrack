@@ -20,16 +20,13 @@ $locations = $children['lokace'];
 $contacts = $children['kontakty'];
 $times = $children['casy'];
 $errors = [];
-$allowExistingLongRange = $isEdit;
+// Existing records longer than 14 days can still be displayed so their saved
+// time rows are not hidden, but saving them requires shortening the period.
+$showExistingLongRange = $isEdit;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    $postedStartDate = normalize_date_input((string) ($_POST['datum_od'] ?? ''));
-    $postedEndDate = normalize_date_input((string) ($_POST['datum_do'] ?? ''));
-    $allowExistingLongRange = $isEdit
-        && $postedStartDate === $existing['datum_od']
-        && $postedEndDate === $existing['datum_do'];
-    [$errors, $practice, $locations, $contacts, $times, $expectedWeekdays] = validate_practice_input($_POST, $allowExistingLongRange);
+    [$errors, $practice, $locations, $contacts, $times, $expectedWeekdays] = validate_practice_input($_POST);
     if (!$errors) {
         try {
             $savedId = save_practice($spoj, (int) $user['id'], $practice, $locations, $contacts, $times, $isEdit ? $practiceId : null);
@@ -57,7 +54,7 @@ if (date_is_valid((string) $practice['datum_od']) && date_is_valid((string) $pra
     $day = new DateTimeImmutable($practice['datum_od']);
     $end = new DateTimeImmutable($practice['datum_do']);
     $rangeLength = (int) $day->diff($end)->days + 1;
-    if (($rangeLength <= 14 || $allowExistingLongRange) && $rangeLength <= 366) {
+    if (($rangeLength <= 14 || $showExistingLongRange) && $rangeLength <= 366) {
         while ($day <= $end) {
             $dateValue = $day->format('Y-m-d');
             if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
