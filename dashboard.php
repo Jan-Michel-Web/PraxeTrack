@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 $user = require_login();
-$stmt = $spoj->prepare('SELECT * FROM praxe WHERE id_uzivatel_zak = ? ORDER BY datum_od DESC, vytvoreno DESC');
+$stmt = $spoj->prepare('SELECT * FROM praxe WHERE id_uzivatel_zak = ? ORDER BY naposledy_upraven DESC, vytvoreno DESC, id_praxe DESC');
 $stmt->bind_param('i', $user['id']);
 $stmt->execute();
 $practices = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -17,7 +17,7 @@ require __DIR__ . '/header.php';
 <?php show_flash(); ?>
 <div class="stats-grid">
     <article class="stat-card"><span class="stat-icon">▤</span><div><span class="stat-label">Celkem záznamů</span><strong><?= $total ?></strong></div></article>
-    <article class="stat-card"><span class="stat-icon">◷</span><div><span class="stat-label">Poslední aktivita</span><strong class="stat-date"><?= $practices ? format_date($practices[0]['naposledy_upraven']) : 'Zatím žádná' ?></strong></div></article>
+    <article class="stat-card"><span class="stat-icon">◷</span><div><span class="stat-label">Poslední aktivita</span><strong class="stat-date"><?= $practices ? format_datetime($practices[0]['naposledy_upraven']) : 'Zatím žádná' ?></strong></div></article>
 </div>
 <section class="content-card">
     <div class="section-heading"><div><p class="eyebrow">EVIDENCE</p><h2>Moje odborné praxe</h2></div><span class="count-pill"><?= $total ?> <?= $total === 1 ? 'záznam' : ($total >= 2 && $total <= 4 ? 'záznamy' : 'záznamů') ?></span></div>
@@ -31,7 +31,7 @@ require __DIR__ . '/header.php';
                 <td data-label="Školní rok"><?= h($practice['skolni_rok']) ?></td>
                 <td data-label="Třída"><?= h($practice['trida']) ?></td>
                 <td data-label="Období"><?= h(format_date($practice['datum_od'])) ?> – <?= h(format_date($practice['datum_do'])) ?></td>
-                <td data-label="Upraveno"><?= h(format_date($practice['naposledy_upraven'])) ?></td>
+                <td data-label="Upraveno"><?= h(format_datetime($practice['naposledy_upraven'])) ?></td>
                 <td data-label="Akce"><div class="row-actions"><a class="icon-button" href="praxe_view.php?id=<?= (int) $practice['id_praxe'] ?>" title="Detail" aria-label="Detail">↗</a><a class="icon-button" href="praxe_form.php?id=<?= (int) $practice['id_praxe'] ?>" title="Upravit" aria-label="Upravit">✎</a><a class="icon-button danger" href="delete.php?id=<?= (int) $practice['id_praxe'] ?>" title="Smazat" aria-label="Smazat">×</a></div></td>
             </tr>
         <?php endforeach; ?>
