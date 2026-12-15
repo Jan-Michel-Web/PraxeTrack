@@ -85,8 +85,8 @@ require __DIR__ . '/header.php';
                 <label class="wide-field">Firma / organizace<input type="text" name="firma" maxlength="190" required value="<?= h($practice['firma']) ?>" placeholder="Název firmy"></label>
                 <label>Školní rok<input type="text" name="skolni_rok" pattern="\d{4}/\d{4}" required value="<?= h($practice['skolni_rok']) ?>" placeholder="2026/2027"></label>
                 <label>Třída<input type="text" name="trida" maxlength="20" required value="<?= h($practice['trida']) ?>" placeholder="Např. 4.A"></label>
-                <label>Praxe od<input type="text" name="datum_od" id="datum_od" inputmode="numeric" autocomplete="off" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_od'])) ?>"></label>
-                <label>Praxe do<input type="text" name="datum_do" id="datum_do" inputmode="numeric" autocomplete="off" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_do'])) ?>"></label>
+                <label>Praxe od<input type="text" name="datum_od" id="datum_od" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_od'])) ?>"></label>
+                <label>Praxe do<input type="text" name="datum_do" id="datum_do" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_do'])) ?>"></label>
                 <label class="wide-field">Poznámka<textarea name="poznamka" rows="3" placeholder="Nepovinná poznámka k praxi…"><?= h($practice['poznamka']) ?></textarea></label>
             </div>
         </fieldset>
