@@ -86,11 +86,96 @@ function date_is_valid(string $date): bool
     return $parsed !== false && $parsed->format('Y-m-d') === $date;
 }
 
+function normalize_date_input(string $value): ?string
+{
+    $value = trim($value);
+    if ($value === '') return null;
+
+    if (preg_match('/^\d{1,2}\.\d{1,2}\.\d{4}$/', $value)) {
+        $parsed = DateTimeImmutable::createFromFormat('!j.n.Y', $value);
+    } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    } else {
+        return null;
+    }
+
+    $errors = DateTimeImmutable::getLastErrors();
+    if ($parsed === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+        return null;
+    }
+    return $parsed->format('Y-m-d');
+}
+
+function date_input_value(?string $date): string
+{
+    if (!$date) return '';
+    if (date_is_valid($date)) {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        return $parsed ? $parsed->format('d.m.Y') : $date;
+    }
+    return $date;
+}
+
+function is_czech_fixed_public_holiday(string $date): bool
+{
+    if (!date_is_valid($date)) return false;
+    $monthDay = substr($date, 5, 5);
+    return in_array($monthDay, [
+        '01-01', // New Year's Day
+        '05-01', // Labour Day
+        '05-08', // Victory Day
+        '07-05', // Saints Cyril and Methodius
+        '07-06', // Jan Hus Day
+        '09-28', // Czech Statehood Day
+        '10-28', // Independent Czechoslovak State Day
+        '11-17', // Struggle for Freedom and Democracy Day
+        '12-24', // Christmas Eve
+        '12-25', // Christmas Day
+        '12-26', // St. Stephen's Day
+    ], true);
+}
+
 function format_date(?string $date): string
 {
     if (!$date) return '—';
     $timestamp = strtotime($date);
     return $timestamp ? date('d. m. Y', $timestamp) : h($date);
+}
+
+function format_datetime(?string $date): string
+{
+    if (!$date) return '—';
+    $timestamp = strtotime($date);
+    return $timestamp ? date('d. m. Y H:i', $timestamp) : h($date);
+}
+
+function password_policy_errors(string $password, string $email = ''): array
+{
+    $errors = [];
+    if (strlen($password) < 8) {
+        $errors[] = 'Heslo musí mít alespoň 8 znaků.';
+    }
+    if (!preg_match('/[a-z]/', $password)) {
+        $errors[] = 'Heslo musí obsahovat alespoň jedno malé písmeno.';
+    }
+    if (!preg_match('/[A-Z]/', $password)) {
+        $errors[] = 'Heslo musí obsahovat alespoň jedno velké písmeno.';
+    }
+    if (!preg_match('/[0-9]/', $password)) {
+        $errors[] = 'Heslo musí obsahovat alespoň jednu číslici.';
+    }
+
+    $localPart = strstr($email, '@', true);
+    if ($localPart !== false) {
+        $emailParts = preg_split('/[^a-z0-9]+/i', $localPart, -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($emailParts as $part) {
+            if (strlen($part) >= 3 && stripos($password, $part) !== false) {
+                $errors[] = 'Heslo nesmí obsahovat části uživatelského jména z e-mailové adresy.';
+                break;
+            }
+        }
+    }
+    return $errors;
 }
 
 function practice_for_user(mysqli $db, int $practiceId, int $userId): ?array
@@ -137,20 +222,28 @@ function practice_children(mysqli $db, int $practiceId): array
 function validate_practice_input(array $input): array
 {
     $errors = [];
+    $rawStartDate = trim((string) ($input['datum_od'] ?? ''));
+    $rawEndDate = trim((string) ($input['datum_do'] ?? ''));
+    $normalizedStartDate = normalize_date_input($rawStartDate);
+    $normalizedEndDate = normalize_date_input($rawEndDate);
     $practice = [
         'firma' => trim((string) ($input['firma'] ?? '')),
         'skolni_rok' => trim((string) ($input['skolni_rok'] ?? '')),
         'trida' => trim((string) ($input['trida'] ?? '')),
-        'datum_od' => trim((string) ($input['datum_od'] ?? '')),
-        'datum_do' => trim((string) ($input['datum_do'] ?? '')),
+        'datum_od' => $normalizedStartDate ?? $rawStartDate,
+        'datum_do' => $normalizedEndDate ?? $rawEndDate,
         'poznamka' => trim((string) ($input['poznamka'] ?? '')),
     ];
 
     if ($practice['firma'] === '') $errors[] = 'Vyplňte název firmy.';
     if (!preg_match('/^\d{4}\/\d{4}$/', $practice['skolni_rok'])) $errors[] = 'Školní rok musí být ve formátu RRRR/RRRR.';
-    if ($practice['trida'] === '') $errors[] = 'Vyberte třídu.';
-    if (!date_is_valid($practice['datum_od']) || !date_is_valid($practice['datum_do'])) {
-        $errors[] = 'Zadejte platné datum začátku i konce praxe.';
+    if ($practice['trida'] === '') {
+        $errors[] = 'Vyplňte třídu.';
+    } elseif (!preg_match('/^[0-9. ]+$/', $practice['trida'])) {
+        $errors[] = 'Třída může obsahovat pouze číslice, tečku a mezery.';
+    }
+    if ($normalizedStartDate === null || $normalizedEndDate === null) {
+        $errors[] = 'Zadejte platná data ve formátu DD.MM.RRRR.';
     } elseif ($practice['datum_od'] > $practice['datum_do']) {
         $errors[] = 'Datum začátku praxe nesmí být po datu konce.';
     } else {
@@ -227,7 +320,10 @@ function validate_practice_input(array $input): array
         $day = new DateTimeImmutable($practice['datum_od']);
         $end = new DateTimeImmutable($practice['datum_do']);
         while ($day <= $end) {
-            if ((int) $day->format('N') <= 5) $expectedWeekdays[] = $day->format('Y-m-d');
+            $dateValue = $day->format('Y-m-d');
+            if ((int) $day->format('N') <= 5 && !is_czech_fixed_public_holiday($dateValue)) {
+                $expectedWeekdays[] = $dateValue;
+            }
             $day = $day->modify('+1 day');
         }
     }
