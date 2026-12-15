@@ -20,9 +20,6 @@ $locations = $children['lokace'];
 $contacts = $children['kontakty'];
 $times = $children['casy'];
 $errors = [];
-// Existing records longer than 14 days can still be displayed so their saved
-// time rows are not hidden, but saving them requires shortening the period.
-$showExistingLongRange = $isEdit;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
