@@ -152,13 +152,14 @@ function format_datetime(?string $date): string
 function password_policy_errors(string $password, string $email = ''): array
 {
     $errors = [];
-    if (strlen($password) < 8) {
+    $characterCount = preg_match_all('/./us', $password, $characters);
+    if ($characterCount === false || $characterCount < 8) {
         $errors[] = 'Heslo musí mít alespoň 8 znaků.';
     }
-    if (!preg_match('/[a-z]/', $password)) {
+    if (!preg_match('/\p{Ll}/u', $password)) {
         $errors[] = 'Heslo musí obsahovat alespoň jedno malé písmeno.';
     }
-    if (!preg_match('/[A-Z]/', $password)) {
+    if (!preg_match('/\p{Lu}/u', $password)) {
         $errors[] = 'Heslo musí obsahovat alespoň jedno velké písmeno.';
     }
     if (!preg_match('/[0-9]/', $password)) {
