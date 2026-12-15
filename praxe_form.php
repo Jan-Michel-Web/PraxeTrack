@@ -97,7 +97,7 @@ require __DIR__ . '/header.php';
                 <label>Praxe od<input type="text" name="datum_od" id="datum_od" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_od'])) ?>"></label>
                 <label>Praxe do<input type="text" name="datum_do" id="datum_do" inputmode="text" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR" value="<?= h(date_input_value($practice['datum_do'])) ?>"></label>
                 <div id="date-status" class="date-status" hidden aria-live="polite"></div>
-                <label class="wide-field">Poznámka name="poznamka" rows="3" placeholder="Nepovinná poznámka k praxi…"><?= h($practice['poznamka']) ?></textarea></label>
+                <label class="wide-field">Poznámka<textarea name="poznamka" rows="3" placeholder="Nepovinná poznámka k praxi…"><?= h($practice['poznamka']) ?></textarea></label>
             </div>
         </fieldset>
 
@@ -234,12 +234,8 @@ require __DIR__ . '/header.php';
         // A partially typed date is normal while the user is entering DD.MM.RRRR.
         // Never clear existing time rows until BOTH dates are complete and valid.
         if (!start || !end) {
-            showDateStatus(
-                rawStart || rawEnd
-                    ? 'Doplňte obě platná data ve formátu DD.MM.RRRR. Dosavadní pracovní dny zatím zůstávají zachované.'
-                    : '',
-                'info'
-            );
+            // Partial typing is expected; keep the current rows and do not display a message.
+            showDateStatus('');
             return;
         }
 
@@ -301,7 +297,7 @@ require __DIR__ . '/header.php';
         }
 
         timeRows.replaceChildren(fragment);
-        showDateStatus(count ? 'Pracovní dny byly aktualizovány.' : 'Zvolené období neobsahuje žádný pracovní den.', count ? 'success' : 'error');
+        showDateStatus(count ? '' : 'Zvolené období neobsahuje žádný pracovní den.', 'error');
     }
 
     // input handles normal typing and paste immediately; change covers autofill
